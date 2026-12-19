@@ -1,0 +1,6 @@
+name = "CentralizerRank"
+defaultTargets = ["CentralizerRank"]
+
+[[lean_lib]]
+name = "CentralizerRank"
+moreLeanArgs = ["-DwarningAsError=true"]

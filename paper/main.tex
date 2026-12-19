@@ -1,0 +1,551 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,enumitem}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=2em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\Sym}{\operatorname{Sym}}
+
+\title[Exact Rank of $T(X,\mathcal{P},S)$ and Centralizers of Idempotents]{\texorpdfstring{Exact Rank of the Semigroup of Transformations Stabilising a Partition and a Section, and of Centralizers of Idempotents in $T(X)$}{Exact Rank of T(X,P,S) and Centralizers of Idempotents in T(X)}}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher, Eriksson Lab}
+\email{research@airr.science}
+
+\begin{document}
+
+\begin{abstract}
+Let $X$ be a finite nonempty set, let $\mathcal{P} = \{P_1, \dots, P_m\}$ be a partition of $X$, and let $S = \{s_1, \dots, s_m\}$ be a section of $\mathcal{P}$ (so $|P_i \cap S| = 1$ for every $i$). Denote by $T(X, \mathcal{P}, S)$ the semigroup of all full transformations $f : X \to X$ that stabilise both $\mathcal{P}$ and $S$. Up to isomorphism, these semigroups are precisely the centralizers $C(e) = \{f \in T(X) : fe = ef\}$ of idempotent transformations $e \in T(X)$. In 2015, Ara\'ujo, Bentz, Mitchell, and Schneider determined the exact rank of $T(X, \mathcal{P})$ and closed their paper with four open problems asking for the rank of $T(X, \mathcal{P}, S)$: (1) uniform regular partitions (all blocks of size $2$), (2) arbitrary uniform partitions, (3) arbitrary regular $T(X, \mathcal{P}, S)$, and (4) the general partition analogue.
+
+We give a complete, unconditional, closed-form resolution of all four problems simultaneously for every finite nonempty set $X$, every partition $\mathcal{P}$, and every section $S$. Using the three-layer ideal decomposition $U \subseteq \Sigma \subseteq T(X, \mathcal{P}, S)$, we prove exact formulas for the semigroup rank of the unit group $U$ (including a self-contained proof that $\rank(S_a \wr S_m) = 2$ for all $a, m \ge 2$), the relative rank $\rank(\Sigma : U) = K + L + r - 1$, and the relative rank $\rank(T : \Sigma) = \binom{r}{2} + p + g(u) + g(t)$. The analytical proofs cover all finite partitions without restriction. In addition, the accompanying repository provides three distinct verification artifacts (external to the text of this manuscript): (a) exact zero-float Python verification (\texttt{scripts/verify\_zero\_float.py}) covering centralizer bijections for $n = |X| \le 5$, counting identities and corollaries for all $2{,}713$ integer partitions of $n \le 20$, full layer closures for $32$ partition profiles, and brute-force minimality for $10$ small partition profiles; (b) 50-digit \texttt{mpmath} numerical cross-checks (\texttt{scripts/hp\_check.py}); and (c) $59$ audited declarations in a pure-\texttt{Init} Lean 4.36.0 formalization (\texttt{lean/CentralizerRank/Basic.lean}) checked with \texttt{-DwarningAsError=true} and \texttt{leanchecker --fresh}, using axioms within $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+Throughout this paper, transformations act on the \emph{right}: for $f, g : X \to X$ and $x \in X$, we write $x(fg) = (xf)g$. For a finite nonempty set $X$, let $T(X)$ denote the full transformation semigroup on $X$, and write $T_m = T(\{1,\dots,m\})$, $S_m = \Sym(\{1,\dots,m\})$, and $A_m$ for the alternating group. The \emph{semigroup rank} $\rank(S)$ of a finite nonempty semigroup $S$ is the minimum cardinality of a nonempty subset $G \subseteq S$ such that every element of $S$ is a nonempty finite product of elements of $G$. In particular, the trivial monoid $\{\id\}$ has semigroup rank $1$, while the cyclic group $C_2 = \{\id, \tau\}$ has semigroup rank $1$ because $\tau^2 = \id$. If $V$ is a subsemigroup of $S$, the \emph{relative rank} $\rank(S : V)$ is the minimum cardinality of a subset $W \subseteq S$ such that $\langle V \cup W \rangle = S$.
+
+Let $\mathcal{P} = \{P_1, \dots, P_m\}$ ($m \ge 1$) be a partition of $X$ into nonempty blocks, and let $S = \{s_1, \dots, s_m\}$ be a section of $\mathcal{P}$ with $P_i \cap S = \{s_i\}$. Define
+\[
+T(X, \mathcal{P}, S) = \{ f \in T(X) : (\forall P \in \mathcal{P})(\exists Q \in \mathcal{P})\, Pf \subseteq Q \text{ and } Sf \subseteq S \}.
+\]
+As observed in \cite{AK0, AK1, ABMS2015}, $T(X, \mathcal{P}, S)$ coincides with the centralizer $C(e) = \{ f \in T(X) : fe = ef \}$ of the unique idempotent $e \in T(X)$ with kernel $\mathcal{P}$ and image $S$ (explicitly, $xe = s_i$ for all $x \in P_i$). Thus $T(X)$ itself arises when all blocks are singletons ($m = |X|$), and for a single block ($m = 1$) we have $T(X, \{X\}, \{s_1\}) \cong PT(X \setminus \{s_1\})$, where mapping to $s_1$ represents an undefined value (taking $PT_0 = \{\id\}$ on the empty set).
+
+In \cite{ABMS2015}, Ara\'ujo, Bentz, Mitchell, and Schneider determined the exact rank of $T(X, \mathcal{P})$ for every finite partition $\mathcal{P}$, resolving the general form of Huisheng's problem \cite{Huisheng2005} and extending \cite{AS2009}. They concluded \cite[Section 5]{ABMS2015} with four open problems on $T(X, \mathcal{P}, S)$:
+\begin{enumerate}[label=(P\arabic*)]
+\item Find $\rank T(X, \mathcal{P}, S)$ when $\mathcal{P}$ is uniform and $T(X, \mathcal{P}, S)$ is regular in the nontrivial case where every block has size $2$ (the other uniform regular cases are singletons, giving $T_m$, and single-block partitions $m = 1$, giving $PT_{k-1}$).
+\item Find $\rank T(X, \mathcal{P}, S)$ when $\mathcal{P}$ is uniform (every block has the same size $k \ge 1$).
+\item Find $\rank T(X, \mathcal{P}, S)$ when $T(X, \mathcal{P}, S)$ is regular (by \cite{AK1}, either every block has size at most $2$, or at most one block has size greater than $1$).
+\item Find $\rank T(X, \mathcal{P}, S)$ for an arbitrary partition $\mathcal{P}$ (in \cite[Section 5]{ABMS2015}, the final problem statement writes ``regular'' immediately after announcing the analogue of the main problem for arbitrary partitions; Theorem~\ref{thm:main} resolves the exact rank for every finite partition $\mathcal{P}$, both regular and non-regular).
+\end{enumerate}
+
+\subsection{Profile notation and main theorem}
+
+Up to isomorphism, $T(X, \mathcal{P}, S)$ depends only on the multiset of block sizes of $\mathcal{P}$. For each integer $s \ge 1$, let $B_s = \{ i \in \{1, \dots, m\} : |P_i| = s \}$ and $c_s = |B_s|$. Let
+\[
+\mathcal{B} = \{ s \ge 1 : c_s \ge 1 \} = \{ b_1 < b_2 < \dots < b_r \}
+\]
+be the set of distinct block sizes occurring in $\mathcal{P}$, where $r = |\mathcal{B}| \ge 1$. Define:
+\begin{itemize}
+\item $t = c_1 \ge 0$ (number of blocks of size $1$) and $u = c_2 \ge 0$ (number of blocks of size $2$);
+\item $n_1 < \dots < n_p$ (all $n_i \ge 3$), the distinct block sizes $\ge 3$ with multiplicity $m_i = c_{n_i} \ge 2$;
+\item $\ell_1 < \dots < \ell_q$ (all $\ell_j \ge 3$), the distinct block sizes $\ge 3$ with multiplicity $c_{\ell_j} = 1$;
+\item $K = |\{s \in \mathcal{B} : s \ge 3\}| = p + q$ and $N_{\ge 2} = |\{s \in \mathcal{B} : s \ge 2\}| = p + q + g'(u)$;
+\item $L = |\{ s \in \mathcal{B} : s \ge 2 \text{ and } s - 1 \notin \mathcal{B} \}|$ (number of maximal consecutive runs of sizes $\ge 2$ starting without predecessor in $\mathcal{B}$);
+\item $g(a) = 0$ for $a \in \{0, 1\}$ and $g(a) = 1$ for $a \ge 2$; $g'(0) = 0$ and $g'(a) = 1$ for $a \ge 1$.
+\end{itemize}
+Note that $r = p + q + g'(u) + g'(t)$. Write $T = T(X, \mathcal{P}, S)$. Each $f \in T$ induces a unique map $\bar{f} \in T_m$ defined by $s_i f = s_{i\bar{f}}$ (equivalently $P_i f \subseteq P_{i\bar{f}}$). Set
+\[
+U = \{ f \in T : f \text{ is bijective} \}, \qquad
+\Sigma = \{ f \in T : \bar{f} \in S_m \}.
+\]
+The order of the unit group $U$ is $|U| = t!\, u! \prod_{s \in \mathcal{B},\, s \ge 3} ((s-1)!)^{c_s} c_s!$. Set $d = 2p + q + g(u) + g(t)$.
+
+\begin{theorem}[Main Theorem, resolving (P1) through (P4)]\label{thm:main}
+Let $X$ be a finite nonempty set, let $\mathcal{P}$ be a partition of $X$, and let $S$ be a section of $\mathcal{P}$, with profile invariants defined above. Then the exact semigroup rank of $T = T(X, \mathcal{P}, S)$ (and hence of every isomorphic idempotent centralizer $C(e)$ in $T(X)$) is
+\[
+\rank(T) = \rank(U) + \rank(\Sigma : U) + \rank(T : \Sigma),
+\]
+where the three layer ranks are given unconditionally by:
+\begin{enumerate}[label=(\roman*)]
+\item $\displaystyle \rank(U) = \begin{cases} 1 & \text{if } |U| \le 2, \\ \max\{2,\, 2p + q + g(u) + g(t)\} & \text{if } |U| \ge 3; \end{cases}$
+\item $\displaystyle \rank(\Sigma : U) = K + L + r - 1 = 2p + 2q + g'(u) + g'(t) + L - 1;$
+\item $\displaystyle \rank(T : \Sigma) = \binom{r}{2} + p + g(u) + g(t).$
+\end{enumerate}
+\end{theorem}
+
+Specialising Theorem~\ref{thm:main} immediately resolves Problems (P1), (P2), and (P3):
+
+\begin{corollary}[Problem (P1): uniform regular partitions]\label{cor:p1}
+If $\mathcal{P}$ consists of $m \ge 1$ blocks of size $2$, then
+\[
+\rank T(X, \mathcal{P}, S) = \begin{cases} 2 & \text{if } m = 1, \\ 3 & \text{if } m = 2, \\ 4 & \text{if } m \ge 3. \end{cases}
+\]
+\end{corollary}
+
+\begin{corollary}[Problem (P2): arbitrary uniform partitions]\label{cor:p2}
+If $\mathcal{P}$ consists of $m \ge 1$ blocks of size $k \ge 1$, then:
+\begin{itemize}
+\item For $k = 1$ ($T(X, \mathcal{P}, S) \cong T_m$): $\rank = 1, 2, 3$ for $m = 1, m = 2, m \ge 3$, respectively.
+\item For $k = 2$: $\rank = 2, 3, 4$ for $m = 1, m = 2, m \ge 3$, respectively.
+\item For $k \ge 3$: $\rank = 3$ if $(m, k) = (1, 3)$, $\rank = 4$ if $m = 1$ and $k \ge 4$, and $\rank = 5$ for all $m \ge 2$ and all $k \ge 3$.
+\end{itemize}
+In particular, when $m = 1$ this recovers the classical rank of $PT_{k-1}$.
+\end{corollary}
+
+\begin{corollary}[Problem (P3): all regular $T(X, \mathcal{P}, S)$]\label{cor:p3}
+By \cite{AK1}, $T(X, \mathcal{P}, S)$ is regular if and only if either (a) every block has size at most $2$, or (b) at most one block has size greater than $1$. Outside case (a), condition (b) means that exactly one block has size $k \ge 3$ and the remaining $t \ge 0$ blocks are singletons. The uniform cases (including $t = 0$, i.e., a single block of size $k \ge 3$) are given in Corollary~\ref{cor:p2}. For the remaining non-uniform regular cases, the exact rank is:
+\begin{itemize}
+\item For $u \ge 1$ blocks of size $2$ and $t \ge 1$ singletons:
+\[
+\rank T(X, \mathcal{P}, S) = \begin{cases}
+3 & \text{if } u = 1 \text{ and } t = 1, \\
+4 & \text{if } (u, t) \in \{(2, 1), (1, 2)\}, \\
+5 & \text{if } \min(u, t) = 1 \text{ and } \max(u, t) \ge 3, \\
+6 & \text{if } u \ge 2 \text{ and } t \ge 2.
+\end{cases}
+\]
+\item For one block of size $k \ge 3$ and $t \ge 1$ singletons:
+\[
+\rank T(X, \mathcal{P}, S) = \begin{cases}
+5 & \text{if } k = 3 \text{ and } t = 1, \\
+6 & \text{if } k \ge 4 \text{ and } t = 1, \\
+7 & \text{if } k \ge 3 \text{ and } t \ge 2.
+\end{cases}
+\]
+\end{itemize}
+\end{corollary}
+
+\subsection{Verification summary and scope}
+
+We keep the three verification channels strictly separated (writing $n = |X|$ and identifying partitions up to relabelling with integer partitions of $n$):
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Analytical proofs (Sections~\ref{sec:decomp} through \ref{sec:layer3}):} Unconditional proofs of Theorem~\ref{thm:main} and Corollaries~\ref{cor:p1} through \ref{cor:p3} for all finite partitions $\mathcal{P}$ and sections $S$, including a self-contained proof that $\rank(S_a \wr S_m) = 2$ for all $a, m \ge 2$. The only standard elementary group-theoretic facts invoked without proof are that $\{(1,2), \rho_a\}$ generates $S_a$ (where $\rho_a = (1,\dots,a)$ for odd $a$ and $(2,\dots,a)$ for even $a$), that $\{(1,2,j) : 3 \le j \le a\}$ generates $A_a$, and that the conjugates of a transposition in $S_c$ generate $S_c$.
+\item \textbf{Exact zero-float and high-precision scripts (accompanying repository, Section~\ref{sec:verif}):} The script \path{scripts/verify_zero_float.py} (AST check $(0,0,0)$, meaning $0$ float literals, $0$ \texttt{float()} calls, and $0$ floating-point or math-library imports; all divisions use exact integer floor division \texttt{//}) checks $C(e) = T(X, \mathcal{P}, S)$ on all $18$ integer partitions of $n \le 5$, all counting identities and corollaries on all $2{,}713$ integer partitions of $n \le 20$, wreath-product identities across $a \in \{2,\dots,8\}$ and $m \in \{2,\dots,9\}$ (with $9$ full wreath closures), both branches of the elementary merge identity, full closures (upper-bound verification) of the exact formula-size generating sets on $32$ benchmark partitions, and brute-force minimality on $10$ small partitions. In addition, \path{scripts/hp_check.py} performs numerical cross-checks of cardinalities and ratios at $50$-digit precision via \texttt{mpmath} (not a symbolic proof of exact equality), and \path{tests/test_rank.py} passes under \texttt{pytest -W error}.
+\item \textbf{Lean 4.36.0 pure-\texttt{Init} formalization (accompanying repository, Section~\ref{sec:verif}, Table~\ref{tab:lean}):} The file \path{lean/CentralizerRank/Basic.lean} contains $59$ audited public theorems (no external libraries, no \texttt{sorry}, no custom axioms, built with \texttt{-DwarningAsError=true} and verified by \texttt{leanchecker --fresh}), whose axioms are all subsets of $\{\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}\}$. We do not claim a full end-to-end formalization of all parts of Theorem~\ref{thm:main} in Lean; Table~\ref{tab:lean} records the exact scope of each formalised declaration. Execution of the scripts and Lean checker is external to the raw manuscript text and reproducible in the accompanying MIT repository.
+\end{enumerate}
+
+\section{Centralizer Equivalence and Ideal Decomposition}\label{sec:decomp}
+
+For each $i \in \{1, \dots, m\}$, write $R_i = P_i \setminus \{s_i\}$ so $|R_i| = |P_i| - 1 \ge 0$, and enumerate $P_i = \{p_{i,0}, p_{i,1}, \dots, p_{i, |P_i|-1}\}$ with $p_{i,0} = s_i$. For convenience, identify $X$ with this indexed disjoint union.
+
+\begin{lemma}[Centralizer equivalence]\label{lem:cent}
+Let $e \in T(X)$ be the idempotent defined by $xe = s_i$ for all $x \in P_i$. Then $f \in C(e)$ if and only if $f \in T(X, \mathcal{P}, S)$.
+\end{lemma}
+\begin{proof}
+For any $f \in T(X)$, the identity $fe = ef$ asserts that $(xf)e = (xe)f$ for all $x \in X$. Since $e^2 = e$, this implies: (1) whenever $xe = ye$, we have $(xf)e = (yf)e$ (i.e., $f$ maps each block $P_i$ into a single block $P_j$), and (2) for every $x \in X$, $((xe)f)e = (xe)f$ (i.e., $f$ maps $S = \im(e)$ into $S$). Conversely, if (1) and (2) hold, then since $xe = (xe)e$, condition (1) gives $(xf)e = ((xe)f)e$, and condition (2) gives $((xe)f)e = (xe)f$, so $(xf)e = (xe)f$ for all $x \in X$. These two conditions define $T(X, \mathcal{P}, S)$.
+\end{proof}
+
+Observe that $|T(X, \mathcal{P}, S)| = \sum_{\alpha \in T_m} \prod_{i=1}^m |P_{i\alpha}|^{|P_i|-1} = \prod_{i=1}^m \sum_{j=1}^m |P_j|^{|P_i|-1}$, because for each $i$ the target block $P_{i\alpha}$ and the images of all $|P_i|-1$ elements of $R_i$ in $P_{i\alpha}$ are chosen independently. Similarly, $|\Sigma| = \sum_{\alpha \in S_m} \prod_{i=1}^m |P_{i\alpha}|^{|P_i|-1}$.
+
+\begin{lemma}[Three-layer ideal decomposition]\label{lem:decomp}
+For all $f, g \in T$, $\overline{fg} = \bar{f}\bar{g}$. Moreover:
+\begin{enumerate}[label=(\alph*)]
+\item $T \setminus \Sigma$ is a two-sided ideal of $T$.
+\item $\Sigma \setminus U$ is a two-sided ideal of $\Sigma$, and $T \setminus U$ is a two-sided ideal of $T$.
+\item If $G \subseteq T$ is any generating set of $T$, then $G \cap U$ generates $U$, $(G \cap U) \cup (G \cap (\Sigma \setminus U))$ generates $\Sigma$, and consequently
+\[
+\rank(T) = \rank(U) + \rank(\Sigma : U) + \rank(T : \Sigma).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For each $i$, $s_i(fg) = (s_i f)g = s_{i\bar{f}} g = s_{(i\bar{f})\bar{g}}$, so $\overline{fg} = \bar{f}\bar{g}$. Since $T_m \setminus S_m$ is a two-sided ideal of $T_m$, (a) follows. For (b), because $X$ is finite, a product $fg$ of maps $X \to X$ is bijective if and only if both $f$ and $g$ are bijective; hence $T \setminus U$ is a two-sided ideal of $T$ and $\Sigma \setminus U$ is a two-sided ideal of $\Sigma$. (Note that the empty set is permitted as a two-sided ideal when $T = \Sigma$ or $\Sigma = U$.) For (c), any word in $G$ evaluating to an element of $U$ (respectively $\Sigma$) can contain only letters from $G \cap U$ (respectively $G \cap \Sigma$), because the complements are two-sided ideals. Disjointness of $U$, $\Sigma \setminus U$, and $T \setminus \Sigma$ yields $\rank(T) \ge \rank(U) + \rank(\Sigma : U) + \rank(T : \Sigma)$. The reverse inequality holds by taking the union of minimal generating sets for $U$, $\Sigma$ over $U$, and $T$ over $\Sigma$ (allowing empty relative generating sets when $\Sigma = U$ or $T = \Sigma$).
+\end{proof}
+
+\section{\texorpdfstring{Layer 1: Exact Semigroup Rank of the Group of Units $U$}{Layer 1: Exact Semigroup Rank of the Group of Units U}}\label{sec:layer1}
+
+Every $f \in U$ permutes blocks of each fixed size $s \in \mathcal{B}$ among themselves, maps each section point $s_i$ to $s_{i\bar{f}}$, and restricts to an arbitrary bijection $R_i \to R_{i\bar{f}}$. For $s = 1$, $R_i = \emptyset$, yielding a factor $S_t$. For $s = 2$, $|R_i| = 1$, so the bijection $R_i \to R_{i\bar{f}}$ is unique, yielding a factor $S_u$. For each $s \ge 3$ with $c_s \ge 2$, the action on $\bigcup_{i \in B_s} R_i$ gives a wreath product $S_{s-1} \wr S_{c_s}$. For each $s \ge 3$ with $c_s = 1$, we obtain a single factor $S_{s-1}$. Therefore
+\begin{equation}\label{eq:U-iso}
+U \cong \Bigl(\prod_{i=1}^p (S_{n_i - 1} \wr S_{m_i})\Bigr) \times \Bigl(\prod_{j=1}^q S_{\ell_j - 1}\Bigr) \times S_u \times S_t,
+\end{equation}
+omitting trivial factors $S_0$ and $S_1$. Notice that unlike $S(X, \mathcal{P})$ in \cite{ABMS2015}, the symmetric group degrees $t, u, \ell_j - 1$ need not be distinct (for instance, $S_t \times S_u$ may be $S_c \times S_c$). The proof below handles repeated degrees directly without any distinctness assumption.
+
+We represent elements of $S_a \wr S_m$ as pairs $((h_1, \dots, h_m), \pi)$ with $h_i \in S_a$ and $\pi \in S_m$, acting on the right on $\{1,\dots,m\} \times \{1,\dots,a\}$ by $(i, x) \cdot (h, \pi) = (i\pi, x h_i)$, so multiplication is
+\[
+(h, \pi)(h', \sigma) = \bigl((h_i h'_{i\pi})_{i=1}^m,\; \pi\sigma\bigr).
+\]
+Throughout, let $\tau_n = (1, 2) \in S_n$ (for $n \ge 2$), and define the odd-length cycle
+\[
+\rho_n = \begin{cases}
+(1, 2, \dots, n) & \text{if } n \ge 1 \text{ is odd}, \\
+(2, 3, \dots, n) & \text{if } n \ge 2 \text{ is even}.
+\end{cases}
+\]
+Note that $\rho_n$ has odd order $o_n$ ($o_n = n$ for odd $n$, $o_n = n - 1$ for even $n$; in particular $\rho_2 = \id$ and $o_2 = 1$), $\rho_n$ is always an even permutation, and $\langle \tau_n, \rho_n \rangle = S_n$ for every $n \ge 2$.
+
+\begin{lemma}[Self-contained 2-generation of $S_a \wr S_m$]\label{lem:wr2}
+For all integers $a \ge 2$ and $m \ge 2$, the wreath product $S_a \wr S_m$ is generated by two elements.
+\end{lemma}
+\begin{proof}
+We construct an explicit generating pair $(x, y)$ in three cases, setting $H = \langle x, y \rangle$.
+
+\emph{Case 1: $m = 2$.} Set $x = ((\tau_a, \id), \id)$ and $y = ((\rho_a, \id), (1,2))$. If $a = 2$, then $\rho_2 = \id$, $y^{-1} x y = ((\id, \tau_2), \id)$, so $S_2^2 \le H$ and hence $H = S_2 \wr S_2$. If $a \ge 3$, then $y^2 = ((\rho_a, \rho_a), \id)$. Let $K = \langle x, y^2 \rangle \le S_a \times S_a$. The projection of $K$ onto the first coordinate is $\langle \tau_a, \rho_a \rangle = S_a$. Consequently $N = K \cap (S_a \times \{\id\})$ is a normal subgroup of $S_a \times \{\id\}$ containing $(\tau_a, \id)$. Since the conjugates of $\tau_a$ in $S_a$ are all transpositions and generate $S_a$, we have $N = S_a \times \{\id\} \le H$. Conjugating by $y$ gives $\{\id\} \times S_a \le H$, so $S_a^2 \le H$, and the projection of $y$ generates $S_2$. Thus $H = S_a \wr S_2$.
+
+\emph{Case 2: $m \ge 4$ even.} Set
+\[
+x = \bigl((\tau_a, \id, \dots, \id),\, (2, 3, \dots, m)\bigr), \qquad
+y = \bigl((\id, \id, \rho_a, \id, \dots, \id),\, (1, 2)\bigr).
+\]
+Since $m - 1$ is odd and $(2, \dots, m)$ fixes slot $1$, we have $x^{m-1} = ((\tau_a, \id, \dots, \id), \id)$. Conjugating by $y$ moves $\tau_a$ to slot $2$ (with $\rho_a^{-1} \id \rho_a = \id$ on slot $3$), and then conjugating by $x$ moves $\tau_a$ to slot $3$:
+\[
+x^{-1} y^{-1} x^{m-1} y x = \bigl((\id, \id, \tau_a, \id, \dots, \id),\, \id\bigr) \in H.
+\]
+Moreover, $(1, 2)$ fixes slot $3$, so $y^2 = ((\id, \id, \rho_a^2, \id, \dots, \id), \id) \in H$. Because $o_a = |\rho_a|$ is odd, $\langle \rho_a^2 \rangle = \langle \rho_a \rangle$, so slot $3$ contains $\langle \tau_a, \rho_a \rangle = S_a$ (with $\id$ in all other slots). Since $\langle (2, \dots, m), (1, 2) \rangle = S_m$ acts transitively on $\{1, \dots, m\}$, conjugating by elements of $H$ generates the entire base group $S_a^m$, and the top projection gives $H = S_a \wr S_m$.
+
+\emph{Case 3: $m \ge 3$ odd.} Set
+\[
+x = \bigl((\rho_a, \id, \dots, \id),\, (2, 3, \dots, m)\bigr), \qquad
+y = \bigl((\tau_a, \id, \dots, \id),\, (1, 2)\bigr).
+\]
+First consider the surjective homomorphism $\psi : S_a \wr S_m \to C_2 \wr S_m = \mathbb{F}_2^m \rtimes S_m$ applying $\sgn$ in every base coordinate (with kernel $A_a^m$). Writing $e_1, \dots, e_m$ for the standard basis of $\mathbb{F}_2^m$, we have $\psi(x) = (0; (2, \dots, m))$ and $\psi(y) = (e_1; (1, 2))$. Then $\psi(y)^2 = (e_1 + e_2; \id)$, and $\psi(xy) = (e_1; \gamma)$ where $\gamma = (2, \dots, m)(1, 2) = (1, 2, \dots, m)$ is an $m$-cycle. Conjugating $\psi(y)^2$ by powers of $\psi(xy)$ yields $(e_i + e_{i+1}; \id)$ for all $i \pmod m$, which span the even-weight hyperplane $U_2 = \{v \in \mathbb{F}_2^m : \sum_{i=1}^m v_i = 0\}$. Furthermore, in $\psi(xy)^m$ the top permutation is $\gamma^m = \id$ and each coordinate visits slot $1$ exactly once, so $\psi(xy)^m = ((1, \dots, 1); \id)$. Since $m$ is odd, $(1, \dots, 1) \notin U_2$, so $\psi(H)$ contains all of $\mathbb{F}_2^m$. Because $\langle (2, \dots, m), (1, 2) \rangle = S_m$, we obtain $\psi(H) = C_2 \wr S_m$.
+
+If $a = 2$, then $\ker\psi = \{\id\}$ and $H = S_2 \wr S_m$. Suppose now $a \ge 3$. We have $y^2 = ((\tau_a, \tau_a, \id, \dots, \id), \id)$ and $x^{-1} y^2 x = ((\rho_a^{-1} \tau_a \rho_a, \id, \tau_a, \id, \dots, \id), \id)$. Their commutator $w = [y^2, x^{-1} y^2 x] = (y^2)^{-1}(x^{-1}y^2 x)^{-1} y^2 (x^{-1}y^2 x)$ is trivial in every slot $i \ge 2$ and equals $c_0 = [\tau_a, \rho_a^{-1} \tau_a \rho_a]$ in slot $1$:
+\begin{itemize}
+\item If $a \ge 3$ is odd, then $\rho_a^{-1} \tau_a \rho_a = (2, 3)$ and $c_0 = [(1,2), (2,3)] = (1, 2, 3)$.
+\item If $a \ge 4$ is even, then $\rho_a^{-1} \tau_a \rho_a = (1, 3)$ and $c_0 = [(1,2), (1,3)] = (1, 3, 2)$, so $c_0^{-1} = (1, 2, 3)$.
+\end{itemize}
+In either case, $((1,2,3), \id, \dots, \id; \id) \in H$. Since $x$ fixes slot $1$ and conjugates its entry by $\rho_a$ while fixing $\id$ in all other slots, let $A_0 \le S_a$ be the subgroup appearing in slot $1$ alone generated by all $\rho_a$-conjugates of $(1, 2, 3)$:
+\begin{itemize}
+\item For $a = 3$, $\langle (1, 2, 3) \rangle = A_3$.
+\item For $a \ge 5$ odd, these conjugates are all consecutive $3$-cycles $(i, i+1, i+2)$ modulo $a$. By induction on $j$, $(1, 2, j) \in A_0$ for all $3 \le j \le a$: the base case is $j = 3$; for $3 \le j \le a - 2$, $(j, j+1, j+2)^{-1}(1, 2, j)(j, j+1, j+2) = (1, 2, j+1)$; and for $j = a - 1$, $(a-2, a-1, a)^{-1}(1, 2, a-1)(a-2, a-1, a) = (1, 2, a)$ (since $a - 2 \ge 3$).
+\item For $a \ge 4$ even, these conjugates include $(1, j, j+1)$ for all $2 \le j \le a - 1$. By induction on $j$, $(1, 2, j) \in A_0$ for all $3 \le j \le a$: the base case is $j = 3$, and for $3 \le j \le a - 1$ we have $(1, 2, j)(1, j, j+1) = (1, 2, j+1)$.
+\end{itemize}
+Thus $A_0 = A_a$ sits in slot $1$ alone inside $H$. Conjugating by $H$ (which acts transitively on $\{1, \dots, m\}$) yields $\ker\psi = A_a^m \le H$. Combined with $\psi(H) = C_2 \wr S_m$, we conclude $H = S_a \wr S_m$.
+\end{proof}
+
+\begin{theorem}[Layer 1: exact rank of $U$]\label{thm:layer1}
+Let $U$ be as in \eqref{eq:U-iso}, and let $d = 2p + q + g(u) + g(t)$. Then
+\[
+\rank(U) = \begin{cases}
+1 & \text{if } |U| \le 2, \\
+\max\{2, d\} & \text{if } |U| \ge 3.
+\end{cases}
+\]
+\end{theorem}
+\begin{proof}
+Since $U$ is a finite group, every nonempty subsemigroup of $U$ is a subgroup (as $g^{-1} = g^{\operatorname{ord}(g)-1}$), so semigroup rank and group rank coincide whenever $|U| \ge 2$. If $|U| = 1$, then $\rank(U) = 1$ by convention. If $|U| = 2$, then $U \cong C_2$ is generated as a semigroup by its unique non-identity element, so $\rank(U) = 1$.
+
+Assume now $|U| \ge 3$. Write $U \cong W_1 \times W_2$, where
+\[
+W_1 = \prod_{i=1}^p (S_{n_i - 1} \wr S_{m_i}), \qquad
+W_2 = \prod_{\mu=1}^v S_{a_\mu},
+\]
+with $v = q + g(u) + g(t)$ and every $a_\mu \ge 2$ (allowing repeated values among the $a_\mu$). Thus $d = 2p + v$.
+
+\emph{Lower bound.} For every wreath factor $S_a \wr S_m$ ($a, m \ge 2$), the map
+\[
+\varphi\bigl((h_1, \dots, h_m), \pi\bigr) = \Bigl(\prod_{i=1}^m \sgn(h_i),\; \sgn(\pi)\Bigr) \in C_2 \times C_2
+\]
+is a surjective group homomorphism, because $\pi$ permutes the indices of $h'$ in the product formula and $\sgn$ is multiplicative into an abelian group. Together with $\sgn : S_{a_\mu} \to C_2$ on each factor of $W_2$, this gives a surjective homomorphism $U \to C_2^{2p+v} = C_2^d$. Since $C_2^d$ requires at least $d$ generators, $\rank(U) \ge d$. Moreover, if $d = 1$ then $p = 0, v = 1$, so $U \cong S_{a_1}$ with $a_1 \ge 3$ (as $|U| \ge 3$), which is non-abelian and therefore cannot be cyclic, so $\rank(U) \ge 2$. Hence $\rank(U) \ge \max\{2, d\}$.
+
+\emph{Upper bound.} The factors of $W_1$ require at most $2p$ generators in the combined generating set: $0$ generators when $p = 0$ (no wreath-product factors are present), and at most $2p$ generators when $p \ge 1$ by Lemma~\ref{lem:wr2} (embedding each pair with $\id$ in all other factors). We consider three cases for $v$:
+\begin{itemize}
+\item $v = 0$: then $p \ge 1$ and $\rank(U) = \rank(W_1) \le 2p = \max\{2, d\}$.
+\item $v = 1$: if $p = 0$, then $U \cong S_{a_1}$ with $a_1 \ge 3$ is generated by $\tau_{a_1}, \rho_{a_1}$, giving $\rank(U) \le 2 = \max\{2, 1\}$. If $p \ge 1$, embed the first $p - 1$ factors of $W_1$ using $2(p-1)$ generators, and let $G = S_{n_p-1} \wr S_{m_p} = \langle x, y \rangle$ by Lemma~\ref{lem:wr2}. For $G \times S_{a_1}$ ($a_1 \ge 2$), set $u_1 = (x, \id)$, $u_2 = (y, (1, \dots, a_1))$, and $u_3 = (\id, (1, 2))$. The subgroup $H = \langle u_1, u_2, u_3 \rangle$ projects surjectively onto $S_{a_1}$ in the second coordinate, so $N = H \cap (\{\id\} \times S_{a_1})$ is normal in $\{\id\} \times S_{a_1}$ and contains $(\id, (1,2))$. Since the conjugates of $(1,2)$ in $S_{a_1}$ generate $S_{a_1}$ (for every $a_1 \ge 2$), $N = \{\id\} \times S_{a_1} \le H$. Multiplying $u_2$ by $(\id, (1,\dots,a_1)^{-1}) \in H$ gives $(y, \id) \in H$, so $G \times \{\id\} \le H$ and thus $H = G \times S_{a_1}$. Total: $2(p-1) + 3 = 2p + 1 = d$.
+\item $v \ge 2$: we show $\rank(W_2) \le v$ following \cite[Theorem 2.5]{ABMS2015} (noting that the construction works verbatim even when some $a_\mu$ coincide or equal $2$). For each $\mu \in \{1, \dots, v\}$, let $z_\mu = \rho_{a_\mu}$ (with odd order $O_\mu = o_{a_\mu}$, where $z_\mu = \id$ and $O_\mu = 1$ if $a_\mu = 2$) and $t_\mu = \tau_{a_\mu} = (1, 2)$. Define $w_\mu \in W_2$ to have $t_\mu$ in coordinate $\mu$, $z_{\mu+1}$ in coordinate $\mu + 1$ (indices modulo $v$), and $\id$ elsewhere. Then $w_\mu^{O_{\mu+1}}$ has $t_\mu$ in coordinate $\mu$ and $\id$ elsewhere (as $O_{\mu+1}$ is odd, $t_\mu^2 = \id$, and $z_{\mu+1}^{O_{\mu+1}} = \id$), while $w_\mu^2$ has $z_{\mu+1}^2$ in coordinate $\mu + 1$ and $\id$ elsewhere. Since $O_{\mu+1}$ is odd, $\langle z_{\mu+1}^2 \rangle = \langle z_{\mu+1} \rangle$, so $\langle w_1, \dots, w_v \rangle$ contains $\langle t_\mu, z_\mu \rangle = S_{a_\mu}$ in every coordinate $\mu$ separately. Hence $\rank(W_2) \le v$, and $\rank(U) \le 2p + v = d$.
+\end{itemize}
+This completes the proof of Theorem~\ref{thm:layer1}.
+\end{proof}
+
+\section{\texorpdfstring{Layer 2: Exact Relative Rank $\rank(\Sigma : U)$}{Layer 2: Exact Relative Rank rank(Sigma : U)}}\label{sec:layer2}
+
+Recall that $\Sigma = \{ f \in T : \bar{f} \in S_m \}$, and $\mathcal{B} = \{ b_1 < b_2 < \dots < b_r \}$ is the strictly increasing list of distinct block sizes in $\mathcal{P}$. For any $f \in \Sigma$, define its \emph{total defect}
+\[
+\delta(f) = |X \setminus Xf| = \sum_{i=1}^m \bigl(|P_i| - |P_i f|\bigr) \ge 0.
+\]
+Clearly $\delta(f) = 0 \iff f \in U$. For every $f, g \in \Sigma$, we have $|X(fg)| = |(Xf)g| \le |Xf|$ (since no map increases cardinality) and $|(Xf)g| \le |Xg|$ (since $Xf \subseteq X$), and hence
+\begin{equation}\label{eq:defect-mono}
+\delta(fg) \ge \max\bigl(\delta(f),\, \delta(g)\bigr).
+\end{equation}
+
+\subsection{\texorpdfstring{Classification of defect-$1$ elements in $\Sigma$ and lower bound}{Classification of defect-1 elements in Sigma and lower bound}}
+
+If $g \in \Sigma$ satisfies $\delta(g) = 1$, then there is a unique block $P_a$ on which $g$ is not injective, with $|P_a| - |P_a g| = 1$ (so $|P_a| \ge 2$), and a unique unordered pair $\{y_1, y_2\} \subseteq P_a$ of distinct elements satisfying $y_1 g = y_2 g$. We assign to $g$ two invariants:
+\begin{itemize}
+\item $\operatorname{size}(g) = |P_a| \in \mathcal{B} \cap \mathbb{Z}_{\ge 2}$;
+\item $\operatorname{kind}(g) = Z$ if $\{y_1, y_2\}$ contains the section point $s_a$ (equivalently, $g$ maps a point of $X \setminus S$ into $S$), and $\operatorname{kind}(g) = D$ otherwise (both $y_1, y_2 \in R_a$, which requires $|P_a| \ge 3$).
+\end{itemize}
+For each $s \in \mathcal{B}$ with $s \ge 2$, define $\mathcal{Z}_s = \{ g \in \Sigma : \delta(g) = 1,\, \operatorname{kind}(g) = Z,\, \operatorname{size}(g) = s \}$, and for each $s \in \mathcal{B}$ with $s \ge 3$, define $\mathcal{D}_s = \{ g \in \Sigma : \delta(g) = 1,\, \operatorname{kind}(g) = D,\, \operatorname{size}(g) = s \}$. Clearly the $N_{\ge 2} + K$ sets $\mathcal{Z}_s$ ($s \ge 2$) and $\mathcal{D}_s$ ($s \ge 3$) are pairwise disjoint.
+
+In addition, for each $i \in \{1, \dots, r - 1\}$, define the \emph{cut set}
+\[
+\mathcal{C}_i = \{ g \in \Sigma : \delta(g) = b_{i+1} - b_i \text{ and } (\exists a)\, |P_a| = b_{i+1},\; |P_{a\bar{g}}| = b_i \}.
+\]
+
+\begin{lemma}[First non-unit factor lemma for $\delta = 1$]\label{lem:def1}
+Suppose $f \in \Sigma$ has $\delta(f) = 1$, and $f = g_1 g_2 \cdots g_\ell$ with $g_\nu \in \Sigma$. Let $j$ be the smallest index such that $g_j \notin U$. Then $\delta(g_j) = 1$, $\operatorname{kind}(g_j) = \operatorname{kind}(f)$, and $\operatorname{size}(g_j) = \operatorname{size}(f)$.
+\end{lemma}
+\begin{proof}
+Write $f = u g_j v$, where $u = g_1 \cdots g_{j-1} \in U$ (understood as $\id$ if $j = 1$) and $v = g_{j+1} \cdots g_\ell \in \Sigma$ (understood as $\id$ if $j = \ell$). Since $g_j \notin U$, we have $\delta(g_j) \ge 1$, while \eqref{eq:defect-mono} gives $\delta(g_j) \le \delta(f) = 1$, so $\delta(g_j) = 1$. Moreover, $|X g_j v| = |X u g_j v| = |Xf| = |X| - 1 = |X g_j|$, so $v$ is injective on $X g_j$. Because $v \in \Sigma$ maps $S$ bijectively onto $S$ and $S = S g_j \subseteq X g_j$, injectivity of $v$ on $X g_j$ implies that no element of $X g_j \setminus S$ is mapped into $S$ by $v$: for any $y \in X g_j$, $yv \in S \iff y \in S$. Thus, for any $x \in X \setminus S$, $xf = (xug_j)v \in S \iff (xu)g_j \in S$. Since $u \in U$ maps $X \setminus S$ bijectively onto $X \setminus S$, it follows that $\operatorname{kind}(f) = \operatorname{kind}(g_j)$. Finally, by injectivity of $v$ on $X g_j$, the unique pair of distinct points collapsed by $f$ is $\{y_1 u^{-1}, y_2 u^{-1}\}$, where $\{y_1, y_2\}$ is the unique pair collapsed by $g_j$. Since $u \in U$ preserves block sizes, $\operatorname{size}(f) = \operatorname{size}(g_j)$.
+\end{proof}
+
+\begin{lemma}[Cut-crossing squeeze and disjointness]\label{lem:cuts}
+Let $\Gamma \subseteq \Sigma \setminus U$ satisfy $\langle U \cup \Gamma \rangle = \Sigma$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item For every $s \in \mathcal{B}$ with $s \ge 2$, $\Gamma \cap \mathcal{Z}_s \neq \emptyset$; for every $s \in \mathcal{B}$ with $s \ge 3$, $\Gamma \cap \mathcal{D}_s \neq \emptyset$.
+\item For every $i \in \{1, \dots, r - 1\}$, $\Gamma \cap \mathcal{C}_i \neq \emptyset$.
+\item The sets $\mathcal{C}_1, \dots, \mathcal{C}_{r-1}$ are pairwise disjoint, and every $\mathcal{C}_i$ with $b_{i+1} - b_i \ge 2$ is disjoint from every $\mathcal{Z}_s$ and every $\mathcal{D}_s$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (a), for each $s \in \mathcal{B}$ with $s \ge 2$, fix $a \in B_s$ and let $z_s \in \mathcal{Z}_s$ send $p_{a,1} \mapsto s_a$ and fix all other points of $X$. For $s \ge 3$, let $d_s \in \mathcal{D}_s$ send $p_{a,2} \mapsto p_{a,1}$ and fix all other points of $X$. Applying Lemma~\ref{lem:def1} to any factorisation of $z_s$ (respectively $d_s$) over $U \cup \Gamma$ gives an element of $\Gamma \cap \mathcal{Z}_s$ (respectively $\Gamma \cap \mathcal{D}_s$).
+
+For (b), for each $i \in \{1, \dots, r - 1\}$, fix $a \in B_{b_{i+1}}$ and $c \in B_{b_i}$, and define the adjacent size-swap $\mathrm{sw}_{b_{i+1}, b_i} \in \Sigma$ as follows:
+\begin{itemize}
+\item on $P_a$: $p_{a,k} \mapsto p_{c,k}$ for $0 \le k \le b_i - 1$, and $p_{a,k} \mapsto p_{c, b_i - 1}$ for $b_i \le k \le b_{i+1} - 1$;
+\item on $P_c$: $p_{c,k} \mapsto p_{a,k}$ for $0 \le k \le b_i - 1$;
+\item on all other blocks: identity.
+\end{itemize}
+Then $\delta(\mathrm{sw}_{b_{i+1}, b_i}) = b_{i+1} - b_i$. Write $\mathrm{sw}_{b_{i+1}, b_i} = g_1 \cdots g_\ell$ with $g_\nu \in U \cup \Gamma$. Following the orbit of $a$ through $\bar{g}_1, \dots, \bar{g}_\ell$, since $|P_a| = b_{i+1}$ and $|P_{a \bar{g}_1 \cdots \bar{g}_\ell}| = |P_c| = b_i$, there must exist some index $\nu$ such that $g_\nu$ maps a block $P_x$ of size $\ge b_{i+1}$ into a block $P_{x \bar{g}_\nu}$ of size $\le b_i$. Then
+\[
+b_{i+1} - b_i \le |P_x| - |P_{x \bar{g}_\nu}| \le |P_x| - |P_x g_\nu| \le \delta(g_\nu) \le \delta(\mathrm{sw}_{b_{i+1}, b_i}) = b_{i+1} - b_i.
+\]
+Hence equality holds throughout: $|P_x| = b_{i+1}$, $|P_{x \bar{g}_\nu}| = b_i$, and $\delta(g_\nu) = b_{i+1} - b_i > 0$. Thus $g_\nu \in \Gamma \cap \mathcal{C}_i$.
+
+For (c), if $g \in \mathcal{C}_i$, then the defect contribution of the block $P_a$ with $|P_a| = b_{i+1}$ and $|P_{a\bar{g}}| = b_i$ is already $b_{i+1} - b_i = \delta(g)$, so every other block $P_x$ ($x \neq a$) is mapped injectively by $g$ and therefore satisfies $|P_{x\bar{g}}| \ge |P_x|$. Thus $a$ is the unique block whose size strictly decreases under $\bar{g}$, which uniquely determines $(b_{i+1}, b_i)$ and hence $i$. Finally, if $b_{i+1} - b_i \ge 2$, every $g \in \mathcal{C}_i$ has $\delta(g) \ge 2$, whereas every element of $\mathcal{Z}_s \cup \mathcal{D}_s$ has $\delta = 1$.
+\end{proof}
+
+\begin{theorem}[Layer 2: exact relative rank $\rank(\Sigma : U)$]\label{thm:layer2}
+For every finite partition $\mathcal{P}$ and section $S$,
+\[
+\rank(\Sigma : U) = K + L + r - 1 = 2p + 2q + g'(u) + g'(t) + L - 1.
+\]
+\end{theorem}
+\begin{proof}
+\emph{Lower bound.} Let $\Gamma \subseteq \Sigma \setminus U$ satisfy $\langle U \cup \Gamma \rangle = \Sigma$. Let $n_{\mathrm{adj}} = |\{i \in \{1,\dots,r-1\} : b_{i+1} - b_i = 1\}|$ and $n_{\mathrm{gap}} = |\{i \in \{1,\dots,r-1\} : b_{i+1} - b_i \ge 2\}|$. Clearly $n_{\mathrm{adj}} + n_{\mathrm{gap}} = r - 1$. Moreover, an element $s \in \mathcal{B}$ with $s \ge 2$ satisfies $s - 1 \in \mathcal{B}$ if and only if $s = b_{i+1}$ and $s - 1 = b_i$ for a unique $i$, so $n_{\mathrm{adj}} = N_{\ge 2} - L$. By Lemma~\ref{lem:cuts}, the $N_{\ge 2} + K$ sets $\mathcal{Z}_s, \mathcal{D}_s$ and the $n_{\mathrm{gap}}$ gap cut sets $\mathcal{C}_i$ ($b_{i+1} - b_i \ge 2$) are all pairwise disjoint and each intersects $\Gamma$. Therefore
+\[
+|\Gamma| \ge (N_{\ge 2} + K) + n_{\mathrm{gap}} = (N_{\ge 2} + K) + (r - 1) - (N_{\ge 2} - L) = K + L + r - 1.
+\]
+Since $r = p + q + g'(u) + g'(t)$ and $K = p + q$, this equals $2p + 2q + g'(u) + g'(t) + L - 1$.
+
+\emph{Upper bound.} Define a subset $\Gamma_0 \subseteq \Sigma \setminus U$ consisting of:
+\begin{enumerate}[label=(\arabic*)]
+\item $z_s$ (mapping $p_{a,1} \mapsto p_{a,0}$ for one fixed $a \in B_s$, identity elsewhere) for every $s \in \mathcal{B}$ with $s \ge 2$, except when $s = 2$ and $1 \in \mathcal{B}$;
+\item $d_s$ (mapping $p_{a,2} \mapsto p_{a,1}$ for one fixed $a \in B_s$, identity elsewhere) for every $s \in \mathcal{B}$ with $s \ge 3$ and $s - 1 \notin \mathcal{B}$;
+\item $\mathrm{sw}_{b_{i+1}, b_i}$ (defined in Lemma~\ref{lem:cuts}(b)) for every $i \in \{1, \dots, r - 1\}$.
+\end{enumerate}
+Count $|\Gamma_0|$: (1) contributes $N_{\ge 2} - \mathbf{1}_{1,2 \in \mathcal{B}}$, (2) contributes $|\{s \in \mathcal{B} : s \ge 3,\, s - 1 \notin \mathcal{B}\}| = L - \mathbf{1}_{2 \in \mathcal{B},\, 1 \notin \mathcal{B}}$, and (3) contributes $r - 1$. Notice that
+\[
+N_{\ge 2} - \mathbf{1}_{1,2 \in \mathcal{B}} - \mathbf{1}_{2 \in \mathcal{B},\, 1 \notin \mathcal{B}} = N_{\ge 2} - \mathbf{1}_{2 \in \mathcal{B}} = K.
+\]
+Hence $|\Gamma_0| = K + L + r - 1$ exactly.
+
+Let $H = \langle U \cup \Gamma_0 \rangle \subseteq \Sigma$. We recover all omitted $z_2$ and $d_s$:
+\begin{itemize}
+\item If $2 \in \mathcal{B}$ and $1 \in \mathcal{B}$, then $\mathrm{sw}_{2,1}^2$ sends $p_{a,1} \mapsto p_{c,0} \mapsto p_{a,0}$ and fixes all other points (for the representative block $P_a$ of size $2$ chosen in $\mathrm{sw}_{2,1}$), so $\mathrm{sw}_{2,1}^2$ is a $U$-conjugate of $z_2$ (and equals $z_2$ when $\mathrm{sw}_{2,1}$ uses the same representative block); hence $z_2 \in H$.
+\item If $s \in \mathcal{B}$, $s \ge 3$, and $s - 1 \in \mathcal{B}$, then $\mathrm{sw}_{s,s-1}^2$ sends $p_{a,s-1} \mapsto p_{c,s-2} \mapsto p_{a,s-2}$ and fixes all other points, so $\mathrm{sw}_{s,s-1}^2$ lies in the $U$-conjugacy class of $d_s$, hence $d_s \in H$.
+\end{itemize}
+Next, we claim that for every block $P_a$ (say of size $s$) and every section-preserving map $\psi : P_a \to P_a$ (i.e., $\psi(s_a) = s_a$), the extension $\widehat{\psi} \in \Sigma$ acting as $\psi$ on $P_a$ and $\id$ on all other blocks lies in $H$. This is trivial for $s = 1$, and follows from $\{\id, z_2\}$ (conjugating $z_2$ by a unit exchanging its representative block of size $2$ with $P_a$ and fixing all other blocks pointwise) for $s = 2$. For $s \ge 3$, first conjugate $z_s$ and $d_s$ by a coordinate-preserving unit exchanging the fixed representative block of size $s$ with $P_a$ (fixing all other blocks pointwise) to move their support onto $P_a$; then conjugate by units acting as $\Sym(R_a)$ on $P_a$ (and $\id$ elsewhere) to place all elementary collapses $z_{a, i}$ ($p_{a,i} \mapsto s_a$) and $d_{a, i \to j}$ ($p_{a,i} \mapsto p_{a,j}$ for distinct $i, j \in \{1,\dots,s-1\}$) inside $H$. We induct on $s - |\psi(P_a)|$: if $0$, then $\widehat{\psi} \in U \subseteq H$. If positive, pick $j \in \{1,\dots,s-1\}$ with $p_{a,j} \notin \psi(P_a)$ and distinct $x_1, x_2 \in P_a$ with $\psi(x_1) = \psi(x_2) = y$. Without loss of generality $x_2 \in R_a$. Define $\psi' : P_a \to P_a$ to agree with $\psi$ except $\psi'(x_2) = p_{a,j}$. Then $\widehat{\psi} = \widehat{\psi'} \cdot z_{a,j}$ (if $y = s_a$) or $\widehat{\psi} = \widehat{\psi'} \cdot d_{a, j \to k}$ (if $y = p_{a,k} \in R_a$), and $s - |\psi'(P_a)| = s - |\psi(P_a)| - 1$, completing the induction.
+
+Next, for any two distinct blocks $P_a, P_c$ with $|P_a| \ge |P_c| = b$, let $t_{a,c} \in \Sigma$ denote any element that maps $p_{a,k} \mapsto p_{c,k}$ and $p_{c,k} \mapsto p_{a,k}$ for all $0 \le k \le b - 1$, maps $p_{a,k}$ into $P_c$ for $k \ge b$, and fixes every other block pointwise. Set $t_{c,a} = t_{a,c}$. We show that such an element $t_{a,c} \in H$ exists for all $a \neq c$: if $|P_a| = |P_c|$, this lies in $U \subseteq H$; if $|P_a| = b_{v_2} > b_{v_1} = |P_c|$, we induct on $v_2 - v_1 \ge 1$. For $v_2 - v_1 = 1$, conjugating $\mathrm{sw}_{b_{v_2}, b_{v_1}}$ by $U$ yields $t_{a,c} \in H$. For $v_2 - v_1 \ge 2$, choose a block $P_w$ of size $b_{v_2 - 1}$ ($|P_c| < |P_w| < |P_a|$); by induction we have $t_{a,w}, t_{w,c} \in H$, and a direct check shows that $t_{a,w} t_{w,c} t_{a,w}$ swaps the prefix of size $|P_c|$ between $P_a$ and $P_c$, maps the remaining elements of $P_a$ into $P_c$, and fixes $P_w$ and all other blocks pointwise.
+
+Finally, let $f \in \Sigma$ be arbitrary. Decompose the permutation $\bar{f} \in S_m$ into disjoint cycles. On each cycle of length $\ell \ge 2$, orient and rotate the list of indices $(i_1, i_2, \dots, i_\ell)$ so that $i_k \bar{f} = i_{k-1}$ (indices modulo $\ell$, i.e., $i_1 \bar{f} = i_\ell$ and $i_k \bar{f} = i_{k-1}$ for $2 \le k \le \ell$) and $|P_{i_1}| = \min_{1 \le k \le \ell} |P_{i_k}|$. Define the left-to-right product $P_{\mathrm{cyc}} = t_{i_1, i_2} t_{i_2, i_3} \cdots t_{i_{\ell-1}, i_\ell} \in H$:
+\begin{itemize}
+\item for $k = 1$: block $i_1$ follows $i_1 \to i_2 \to \dots \to i_\ell$, passing through every block in the cycle; since $|P_{i_1}|$ is minimum in the cycle, each step preserves the prefix $\{p_{\bullet, 0}, \dots, p_{\bullet, |P_{i_1}|-1}\}$ bijectively, so $P_{i_1}$ is mapped bijectively onto $\{p_{i_\ell, 0}, \dots, p_{i_\ell, |P_{i_1}|-1}\} \subseteq P_{i_\ell}$;
+\item for $2 \le k \le \ell$: block $i_k$ is fixed by all factors before $t_{i_{k-1}, i_k}$, mapped by $t_{i_{k-1}, i_k}$ into $P_{i_{k-1}}$ (sending the prefix of size $\mu_{i_k} = \min(|P_{i_k}|, |P_{i_{k-1}}|)$ bijectively onto the corresponding prefix of $P_{i_{k-1}}$), and fixed by all remaining factors.
+\end{itemize}
+Since disjoint cycles act on disjoint sets of blocks, the product $\pi \in H$ of $P_{\mathrm{cyc}}$ over all nontrivial cycles satisfies $\bar{\pi} = \bar{f}$, and for every $k \in \{1, \dots, m\}$, $\pi$ maps the prefix $\{p_{k,0}, \dots, p_{k, \mu_k - 1}\}$ bijectively onto $\{p_{k\bar{f}, 0}, \dots, p_{k\bar{f}, \mu_k - 1}\}$, where $\mu_k = \min(|P_k|, |P_{k\bar{f}}|)$.
+
+For each $k \in \{1, \dots, m\}$, we have $|P_k f| \le \mu_k$, and write $P_k f = \{s_{k\bar{f}}\} \cup Y_k$ with $Y_k \subseteq R_{k\bar{f}}$ and $|Y_k| = |P_k f| - 1 \le \mu_k - 1$. Choose a bijection $\beta_k : \{1, \dots, |Y_k|\} \to Y_k$, extend it to a permutation $u_k$ of $P_{k\bar{f}}$ fixing $s_{k\bar{f}}$ and sending $p_{k\bar{f}, \nu} \mapsto \beta_k(\nu)$ for $1 \le \nu \le |Y_k|$, and define $\psi_k : P_k \to P_k$ by $\psi_k(x) = s_k$ if $xf = s_{k\bar{f}}$, and $\psi_k(x) = p_{k, \beta_k^{-1}(xf)}$ if $xf \in Y_k$. Let $\widehat{\psi} = \prod_{k=1}^m \widehat{\psi}_k \in H$ and $u = \prod_{k=1}^m \widehat{u}_k \in U \subseteq H$. For every $x \in P_k$:
+\[
+x(\widehat{\psi} \pi u) = \bigl(\psi_k(x)\pi\bigr)u_k = xf.
+\]
+Hence $f = \widehat{\psi} \pi u \in H$, proving $H = \Sigma$.
+\end{proof}
+
+\section{\texorpdfstring{Layer 3: Exact Relative Rank $\rank(T : \Sigma)$}{Layer 3: Exact Relative Rank rank(T : Sigma)}}\label{sec:layer3}
+
+If $m = 1$, then $r = 1$, $p = 0$, $g(u) = g(t) = 0$, $T = \Sigma$, and $\rank(T : \Sigma) = 0$, matching Theorem~\ref{thm:main}(iii). Assume now $m \ge 2$.
+
+Let $\mathcal{Q}$ be the set of all ordered pairs $(a, b)$ with $a \le b$ realised as the block sizes of two distinct blocks of $\mathcal{P}$:
+\[
+\mathcal{Q} = \bigl\{ (a, b) \in \mathcal{B}^2 : a < b \bigr\} \cup \bigl\{ (a, a) : a \in \mathcal{B},\, c_a \ge 2 \bigr\}.
+\]
+Then $|\mathcal{Q}| = \binom{r}{2} + p + g(u) + g(t)$. For every $f \in T$, define its \emph{block defect} $\bar{\delta}(f) = m - |\im(\bar{f})| \ge 0$, so that $\bar{\delta}(f) = 0 \iff f \in \Sigma$ and $\bar{\delta}(f) \ge 1 \iff f \in T \setminus \Sigma$. Since $\overline{fg} = \bar{f}\bar{g}$, we have $\bar{\delta}(fg) \ge \max(\bar{\delta}(f), \bar{\delta}(g))$ for all $f, g \in T$. If $\bar{\delta}(g) = 1$, there is a unique unordered pair $\{i, j\}$ of distinct block indices with $i\bar{g} = j\bar{g}$. For each $(a, b) \in \mathcal{Q}$, define
+\begin{align*}
+\mathcal{E}_{(a,b)} = \bigl\{ g \in T \setminus \Sigma :\; & \bar{\delta}(g) = 1 \text{ and } \bigl(\min(|P_i|, |P_j|),\, \max(|P_i|, |P_j|)\bigr) = (a, b) \\
+& \text{for the unique unordered pair } \{i, j\} \text{ with } i \neq j,\; i\bar{g} = j\bar{g} \bigr\}.
+\end{align*}
+The sets $\mathcal{E}_{(a,b)}$ ($(a,b) \in \mathcal{Q}$) are manifestly pairwise disjoint.
+
+For any distinct blocks $P_j, P_c$ and any section-preserving map $\phi : P_j \to P_c$ (i.e., $\phi(s_j) = s_c$), define the \emph{elementary merge} $M_{j \to c, \phi} \in T \setminus \Sigma$ to act as $\phi$ on $P_j$ and as $\id$ on every block $P_k$ with $k \neq j$. For each $(a, b) \in \mathcal{Q}$, fix distinct indices $i, j$ with $|P_i| = a$, $|P_j| = b$, and let $e_{a,b} = M_{i \to j, \iota_{i,j}}$ where $\iota_{i,j}(p_{i,k}) = p_{j,k}$ for $0 \le k \le a - 1$. Set $\Gamma_T = \{ e_{a,b} : (a,b) \in \mathcal{Q} \}$, so $|\Gamma_T| = |\mathcal{Q}|$.
+
+\begin{theorem}[Layer 3: exact relative rank $\rank(T : \Sigma)$]\label{thm:layer3}
+For every finite partition $\mathcal{P}$ and section $S$,
+\[
+\rank(T : \Sigma) = |\mathcal{Q}| = \binom{r}{2} + p + g(u) + g(t).
+\]
+\end{theorem}
+\begin{proof}
+\emph{Lower bound.} Let $\Gamma \subseteq T \setminus \Sigma$ satisfy $\langle \Sigma \cup \Gamma \rangle = T$. Fix any $(a, b) \in \mathcal{Q}$, and write $e_{a,b} = g_1 g_2 \cdots g_\ell$ with $g_\nu \in \Sigma \cup \Gamma$. Let $\nu_0$ be the smallest index such that $g_{\nu_0} \in \Gamma$, and set $h = g_1 \cdots g_{\nu_0 - 1} \in \Sigma$ (understood as $\id$ if $\nu_0 = 1$) and $w = g_{\nu_0 + 1} \cdots g_\ell \in T$ (understood as $\id$ if $\nu_0 = \ell$). Since $\bar{\delta}(e_{a,b}) = 1$ and $\bar{\delta}$ is non-decreasing under composition, $\bar{\delta}(g_{\nu_0}) = 1$.
+
+Moreover, $e_{a,b}$ is injective on \emph{every} block $P_k$ ($k \in \{1,\dots,m\}$). Hence $h$ is injective on every block $P_k$, so $|P_{k\bar{h}}| \ge |P_k|$ for all $k \in \{1, \dots, m\}$. Because $\bar{h} \in S_m$ is a bijection on $\{1, \dots, m\}$, we have $\sum_{k=1}^m |P_{k\bar{h}}| = \sum_{k=1}^m |P_k|$. Therefore equality holds for every $k$:
+\[
+|P_{k\bar{h}}| = |P_k| \qquad \text{for all } k \in \{1, \dots, m\}.
+\]
+(In fact $h \in U$.) Because $e_{a,b} = h g_{\nu_0} w$ collapses the unique pair $\{i, j\}$ of distinct blocks with $(\min(|P_i|, |P_j|), \max(|P_i|, |P_j|)) = (a, b)$, the map $g_{\nu_0}$ collapses the pair $\{i\bar{h}, j\bar{h}\}$. Since $\bar{\delta}(g_{\nu_0}) = 1$, $\{i\bar{h}, j\bar{h}\}$ is the unique pair of distinct blocks collapsed by $\bar{g}_{\nu_0}$, and its ordered size pair equals $(a, b)$. Thus $g_{\nu_0} \in \Gamma \cap \mathcal{E}_{(a,b)}$. By pairwise disjointness of the sets $\mathcal{E}_{(a,b)}$, we obtain $|\Gamma| \ge |\mathcal{Q}|$.
+
+\emph{Upper bound.} Let $H = \langle \Sigma \cup \Gamma_T \rangle \subseteq T$. We first show that $M_{j \to c, \phi} \in H$ for \emph{every} pair of distinct blocks $P_j, P_c$ and \emph{every} section-preserving map $\phi : P_j \to P_c$:
+\begin{itemize}
+\item \emph{Branch 1 ($|P_j| \le |P_c|$):} Let $a = |P_j| \le b = |P_c|$. Conjugating $e_{a,b}$ by a coordinate-preserving unit in $U$ transporting the canonical ordered pair of blocks of sizes $(a, b)$ to $(P_j, P_c)$ yields $M_{j \to c, \iota} \in H$, where $\iota(p_{j,k}) = p_{c,k}$ for $0 \le k \le a - 1$. Write $\phi(P_j) \setminus \{s_c\} = \{y_1, \dots, y_\ell\}$ with $\ell \le a - 1$. Choose a permutation $\tau$ of $P_c$ fixing $s_c$ and mapping $p_{c,\nu} \mapsto y_\nu$ for $1 \le \nu \le \ell$, and extend $\tau$ by $\id$ outside $P_c$ so $\tau \in U \subseteq H$. Define $\psi : P_j \to P_j$ by $\psi(x) = s_j$ if $\phi(x) = s_c$ and $\psi(x) = p_{j,\nu}$ if $\phi(x) = y_\nu$, and extend $\psi$ by $\id$ outside $P_j$ so $\psi \in \Sigma \subseteq H$. Then $\psi \tau^{-1} M_{j \to c, \iota} \tau = M_{j \to c, \phi} \in H$: on blocks $k \notin \{j, c\}$ it is $\id$; on $P_c$ it is $\tau^{-1} \id \tau = \id$; and on $P_j$ it maps $x \mapsto \psi(x) \mapsto \psi(x) \mapsto \iota(\psi(x)) \mapsto \tau(\iota(\psi(x))) = \phi(x)$.
+\item \emph{Branch 2 ($|P_j| > |P_c|$):} Let $a = |P_c| < b = |P_j|$. By Branch~1, $M_{c \to j, \gamma} \in H$, where $\gamma(p_{c,k}) = p_{j,k}$ for $0 \le k \le a - 1$. Choose $\mathrm{sw} = t_{j,c} \in \Sigma \subseteq H$ satisfying $\mathrm{sw}(\gamma(x)) = x$ for all $x \in P_c$ and fixing all blocks $k \notin \{j, c\}$ pointwise. Define $\alpha \in \Sigma \subseteq H$ to act as $\phi \gamma : P_j \to P_j$ on $P_j$ and as $\id$ outside $P_j$. Then $\alpha M_{c \to j, \gamma} \mathrm{sw} = M_{j \to c, \phi} \in H$: on blocks $k \notin \{j, c\}$ it is $\id$; on $P_c$ it maps $x \mapsto x \mapsto \gamma(x) \mapsto \mathrm{sw}(\gamma(x)) = x$; and on $P_j$ it maps $y \mapsto \gamma(\phi(y)) \mapsto \gamma(\phi(y)) \mapsto \mathrm{sw}(\gamma(\phi(y))) = \phi(y)$.
+\end{itemize}
+
+Finally, we prove $f \in H$ for every $f \in T$ by induction on $\bar{\delta}(f) = m - |\im(\bar{f})|$. The base case $\bar{\delta}(f) = 0$ is $f \in \Sigma \subseteq H$. Suppose $\bar{\delta}(f) \ge 1$, and pick any $v_0 \in \{1, \dots, m\} \setminus \im(\bar{f})$. Define $v_{k+1} = v_k \bar{f}$ for $k \ge 0$. By finiteness, there is a least $r_0 \ge 1$ with $v_{r_0} = v_s$ for some $0 \le s < r_0$. Since $v_0 \notin \im(\bar{f})$, we have $s \ge 1$, and by minimality of $r_0$, $v_{s-1} \neq v_{r_0 - 1}$ are two distinct preimages of $v_s$ under $\bar{f}$, so $|v_s \bar{f}^{-1}| \ge 2$. Let $t_0 \ge 1$ be the \emph{smallest} index such that $|v_{t_0} \bar{f}^{-1}| \ge 2$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item $v_0, v_1, \dots, v_{t_0 - 1}$ are pairwise distinct and $v_{t_0} \notin \{v_0, \dots, v_{t_0 - 1}\}$;
+\item $v_0 \bar{f}^{-1} = \emptyset$, and $v_k \bar{f}^{-1} = \{v_{k-1}\}$ for every $1 \le k \le t_0 - 1$.
+\end{enumerate}
+Define $f' \in T$ by setting $f'|_{P_{v_k}} = \id_{P_{v_k}}$ for $0 \le k \le t_0 - 1$, and $f'|_{P_w} = f|_{P_w}$ for all $w \notin \{v_0, \dots, v_{t_0 - 1}\}$. By (a) and (b), no block outside $\{v_0, \dots, v_{t_0 - 1}\}$ maps into $\{v_0, \dots, v_{t_0 - 1}\}$ under $f$, and $v_{t_0}$ is still hit by $f'$ (since $|v_{t_0} \bar{f}^{-1}| \ge 2$ and only $v_{t_0 - 1}$ was detached). Thus $\im(\bar{f'}) = \im(\bar{f}) \cup \{v_0\}$, so $\bar{\delta}(f') = \bar{\delta}(f) - 1$. By the induction hypothesis, $f' \in H$. Moreover, a direct evaluation on every block verifies (with left-to-right descending index order, reducing to the single factor $M_{v_0 \to v_1, f|_{P_{v_0}}}$ when $t_0 = 1$)
+\[
+f = f' \cdot \prod_{k = t_0 - 1}^{0} M_{v_k \to v_{k+1},\, f|_{P_{v_k}}}.
+\]
+Indeed, for $w \notin \{v_0, \dots, v_{t_0 - 1}\}$, $f'(P_w) = f(P_w)$ lies outside $\bigcup_{k=0}^{t_0 - 1} P_{v_k}$ and is fixed by every merge; for $0 \le k \le t_0 - 1$, $P_{v_k}$ is fixed by $f'$ and all merges with index $j > k$, mapped to $f(P_{v_k}) \subseteq P_{v_{k+1}}$ by $M_{v_k \to v_{k+1}, f|_{P_{v_k}}}$, and fixed by all merges with index $j < k$ because $v_{k+1} \notin \{v_0, \dots, v_k\}$. Since every factor lies in $H$, we conclude $f \in H$. Thus $H = T$.
+\end{proof}
+
+Combining Lemma~\ref{lem:decomp} with Theorems~\ref{thm:layer1}, \ref{thm:layer2}, and \ref{thm:layer3} proves Theorem~\ref{thm:main}. Corollaries~\ref{cor:p1}, \ref{cor:p2}, and \ref{cor:p3} follow immediately by substituting the corresponding profile parameters (and checking the threshold $|U| \le 2$ versus $|U| \ge 3$). The accompanying Lean file separately evaluates \texttt{rankTotalFromProfile} for all parameter values appearing in Corollaries~\ref{cor:p1}, \ref{cor:p2}, and \ref{cor:p3} (Table~\ref{tab:lean}); the general derivation of Theorem~\ref{thm:main} is proved analytically above and is not formalised end-to-end in Lean.
+
+\section{Computational Verification and Lean 4.36.0 Formalization}\label{sec:verif}
+
+Table~\ref{tab:bench} lists exact semigroup cardinalities and exact layer ranks for $17$ representative partitions (drawn from the $32$ full-closure partitions verified in \texttt{scripts/verify\_zero\_float.py} and recorded in \texttt{data/verification\_summary.json}). In every one of the $32$ partitions, the explicit generating sets constructed in Sections~\ref{sec:layer1} through \ref{sec:layer3} have exact sizes $(r_U, r_{\Sigma:U}, r_{T:\Sigma})$ and generate the full sets $U$, $\Sigma$, and $T(X, \mathcal{P}, S)$ without a single missing element.
+
+\begin{table}[ht]
+\centering
+\caption{Exact cardinalities and layer ranks of $T(X, \mathcal{P}, S)$ for $17$ representative partitions. Full closure in \texttt{scripts/verify\_zero\_float.py} verifies the generating-set upper bound on all $32$ benchmark profiles (minimality follows from Theorems~\ref{thm:layer1} through \ref{thm:layer3}, and is additionally verified by exhaustive smaller-set exclusion on the $10$ profiles listed in Appendix~\ref{app:supp}); cardinalities are cross-checked numerically at $50$-digit precision in \texttt{scripts/hp\_check.py}.}\label{tab:bench}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Partition & $|U|$ & $|\Sigma|$ & $|T|$ & $\rank(U)$ & $\rank(\Sigma:U)$ & $\rank(T:\Sigma)$ & $\rank(T)$ \\
+\midrule
+$(1)$ & 1 & 1 & 1 & 1 & 0 & 0 & 1 \\
+$(2)$ & 1 & 2 & 2 & 1 & 1 & 0 & 2 \\
+$(1, 1)$ & 2 & 2 & 4 & 1 & 0 & 1 & 2 \\
+$(2, 1)$ & 1 & 3 & 6 & 1 & 1 & 1 & 3 \\
+$(2, 2)$ & 2 & 8 & 16 & 1 & 1 & 1 & 3 \\
+$(3)$ & 2 & 9 & 9 & 1 & 2 & 0 & 3 \\
+$(3, 1)$ & 2 & 10 & 20 & 1 & 3 & 1 & 5 \\
+$(2, 1, 1)$ & 2 & 8 & 36 & 1 & 1 & 2 & 4 \\
+$(3, 2)$ & 2 & 30 & 65 & 1 & 3 & 1 & 5 \\
+$(2, 2, 1)$ & 2 & 16 & 75 & 1 & 1 & 2 & 4 \\
+$(2, 2, 2)$ & 6 & 48 & 216 & 2 & 1 & 1 & 4 \\
+$(3, 1, 1)$ & 4 & 22 & 99 & 2 & 3 & 2 & 7 \\
+$(2, 1, 1, 1)$ & 6 & 30 & 320 & 2 & 1 & 2 & 5 \\
+$(3, 2, 1)$ & 2 & 48 & 252 & 1 & 3 & 3 & 7 \\
+$(4, 2)$ & 6 & 160 & 432 & 2 & 4 & 1 & 7 \\
+$(4, 2, 1)$ & 6 & 238 & 1533 & 2 & 4 & 3 & 9 \\
+$(3, 3, 2)$ & 8 & 756 & 3872 & 2 & 3 & 2 & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:lean} documents the exact scope of all $59$ audited public theorems in the file \path{lean/CentralizerRank/Basic.lean} (Lean 4.36.0, pure \texttt{Init}, zero \texttt{sorry}, zero warnings under \texttt{-DwarningAsError=true}, verified by \texttt{leanchecker --fresh}). Every declaration depends only on a subset of $\{\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}\}$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact scope of the $59$ audited Lean 4.36.0 declarations in \texttt{lean/CentralizerRank/Basic.lean} (pure \texttt{Init}, axioms within $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$).}\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.41\textwidth}r>{\raggedright\arraybackslash}p{0.47\textwidth}@{}}
+\toprule
+Lean declarations (verbatim names) & Count & Exact verified scope \\
+\midrule
+\texttt{comp\_assoc}, \texttt{idem\_comm\_iff}, \texttt{id\_in\_comm}, \texttt{comp\_preserves\_comm}, \texttt{section\_collapse\_monotone} & 5 & Associativity of right-action composition, exact characterization $fe = ef \iff$ kernel/section stability for idempotent $e$, closure of $C(e)$, and persistence of section collapses. \\
+\texttt{ideal\_word\_mem}, \texttt{ideal\_word\_from\_one}, \texttt{word\_defect\_le\_factor}, \texttt{inj\_left\_of\_comp\_inj}, \texttt{image\_length\_le\_domain} & 5 & Word-level ideal avoidance, monotonicity along words $\bigl(\forall a\,b,\, D(a) \le D(ab) \land D(b) \le D(ab)\bigr) \implies \bigl(D(w.\mathrm{foldl}\,\mathrm{mul}\,\mathrm{acc}) \le d_f \implies D(\mathrm{acc}) \le d_f \land (\forall x \in w,\, D(x) \le d_f)\bigr)$, left injectivity of injective composites, and list image-length identity. \\
+\texttt{cut\_crossing\_squeeze}, \texttt{gap\_cut\_disjoint\_from\_defect1}, \texttt{unique\_decreasing\_block} & 3 & Arithmetic squeeze $a = b_{i+1} \land b = b_i \land d_g = b_{i+1}-b_i$, gap-cut inequality $d_g \neq 1$, and uniqueness of strictly decreasing block index. \\
+\texttt{sumFin\_le}, \texttt{sumFin\_eq\_implies\_pointwise\_eq} & 2 & Finite-sum monotonicity and equality squeeze over \texttt{Fin n} used in Theorem~\ref{thm:layer3}. \\
+\texttt{elem\_merge\_le\_identity}, \texttt{elem\_merge\_gt\_identity} & 2 & Pointwise verification of Branch~1 ($\psi \tau^{-1} M \tau = M_{j\to c,\phi}$) and Branch~2 ($\alpha M \mathrm{sw} = M_{j\to c,\phi}$) of Theorem~\ref{thm:layer3}. \\
+\texttt{xorFin\_xor}, \texttt{wrMul\_assoc}, \texttt{wr\_abelian\_hom\_mul} & 3 & Distributivity of \texttt{xorFin}, associativity of wreath multiplication, and homomorphism law for $S_a \wr S_m \to C_2 \times C_2$ (conditional on sign laws and permutation invariance of \texttt{xorFin}). \\
+\texttt{comm\_trans\_odd}, \texttt{comm\_trans\_even}, \texttt{cyc3\_step\_even}, \texttt{cyc3\_conj\_step\_odd} & 4 & Pointwise identities on \texttt{Nat}: $[(0,1),(1,2)]=(0,1,2)$, $[(0,1),(0,2)]=(0,2,1)$, $(0,1,j)(0,j,j+1)=(0,1,j+1)$, and $(j,j+1,j+2)^{-1}(0,1,j)(j,j+1,j+2)=(0,1,j+1)$ for all $j \ge 2$. \\
+\texttt{numAdj\_add\_numGaps}, \texttt{numStarts\_add\_numCont}, \texttt{numStarts\_add\_numCont\_self}, \texttt{numAdj\_eq\_numCont}, \texttt{sigma\_counting\_identity} & 5 & Universal Layer~2 counting identities for every strictly sorted list $B$ of positive natural numbers (using truncated natural-number subtraction \texttt{B.length - 1}, so in \texttt{numAdj\_add\_numGaps} both sides equal $0$ when $B$ is empty or singleton). \\
+\texttt{fact\_ge\_6}, \texttt{fact\_pos}, \texttt{fact\_ge\_2}, \texttt{pow\_pos\_nat} & 4 & Elementary lower bounds on \texttt{fact} and positive integer powers. \\
+\texttt{problem1\_uniform\_regular}, \texttt{problem2\_uniform\_k1}, \texttt{problem2\_uniform\_kge3}, \texttt{problem3a\_regular\_small}, \texttt{problem3b\_regular\_one\_big} & 5 & Exact evaluation of \texttt{rankTotalFromProfile} for all parameter values in Corollaries~\ref{cor:p1}, \ref{cor:p2}, and \ref{cor:p3}. \\
+\texttt{cert\_centralizer\_2\_1} & 1 & Exhaustive \texttt{decide} check of $C(e) = T(X,\mathcal{P},S)$ across all $27$ functions in $T_3$ for $(2, 1)$. \\
+\texttt{cert\_bench\_1}, \texttt{cert\_bench\_2}, \texttt{cert\_bench\_1\_1}, \texttt{cert\_bench\_2\_1}, \texttt{cert\_bench\_2\_2}, \texttt{cert\_bench\_3}, \texttt{cert\_bench\_3\_1}, \texttt{cert\_bench\_2\_1\_1}, \texttt{cert\_bench\_3\_2}, \texttt{cert\_bench\_2\_2\_1}, \texttt{cert\_bench\_2\_2\_2}, \texttt{cert\_bench\_3\_1\_1}, \texttt{cert\_bench\_2\_1\_1\_1}, \texttt{cert\_bench\_3\_2\_1}, \texttt{cert\_bench\_4\_2\_1}, \texttt{cert\_bench\_3\_3\_2}, \texttt{cert\_bench\_4\_3\_2\_1} & 17 & Exact \texttt{decide} evaluations of \texttt{rankTotalFromProfile}: the first $16$ match Table~\ref{tab:bench} (all rows except $(4,2)$, which is verified by full closure in \path{scripts/verify_zero_float.py}), and \texttt{cert\_bench\_4\_3\_2\_1} evaluates $(4,3,2,1)$ to $2 + 5 + 6 = 13$. \\
+\texttt{cert\_wr\_2\_2\_order}, \texttt{cert\_sw\_3\_2\_sq\_eq\_d3}, \texttt{cert\_sw\_2\_1\_sq\_eq\_z2} & 3 & Exact \texttt{decide} certificates for the order-$4$ element $xy$ in $S_2 \wr S_2$, $\mathrm{sw}_{3,2}^2 = d_3$ on $(3,2)$, and $\mathrm{sw}_{2,1}^2 = z_2$ on $(2,1)$. \\
+\midrule
+Total audited declarations & 59 & Checked by \texttt{AuditAxioms.lean} and \texttt{leanchecker --fresh}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{Verification Supplement}\label{app:supp}
+
+This appendix records the exact formulas, boundary cases, and generator definitions implemented in \texttt{scripts/verify\_zero\_float.py} and \texttt{lean/CentralizerRank/Basic.lean} so that every numerical and structural check can be audited directly.
+
+\subsection{Exact boundary conventions}
+
+\begin{itemize}
+\item Semigroup rank of trivial group ($|U| = 1$): $\rank(U) = 1$, because $\langle \emptyset \rangle = \emptyset$ and $T \setminus U$ is a two-sided ideal.
+\item Semigroup rank of $C_2$ ($|U| = 2$): $\rank(U) = 1$, generated by the unique involution $\tau$ ($\tau^2 = \id$).
+\item Formula for $|U| \ge 3$: let $d = 2p + q + g(u) + g(t)$ where $g(0)=g(1)=0$ and $g(a)=1$ for $a \ge 2$. Then $\rank(U) = \max\{2, d\}$ (in particular $\rank(U) = 2$ when $d = 1$ and the sole factor is $S_c$ with $c \ge 3$).
+\item Single-block case $m = 1$: $r = 1$, $p = 0$, $u \in \{0, 1\}$, $t \in \{0, 1\}$, so $\rank(T : \Sigma) = 0$. For $k = 1$: $1 + 0 + 0 = 1$. For $k = 2$: $1 + 1 + 0 = 2$. For $k = 3$: $1 + 2 + 0 = 3$. For $k \ge 4$: $2 + 2 + 0 = 4$.
+\item Layer~2 count for $\mathcal{B} = \{2\}$: $K = 0, L = 1, r = 1 \implies K + L + r - 1 = 1$. For $\mathcal{B} = \{1, 2\}$: $K = 0, L = 0, r = 2 \implies 1$ (since $\mathrm{sw}_{2,1}^2$ is a $U$-conjugate of $z_2$, and equals $z_2$ when $\mathrm{sw}_{2,1}$ uses the same representative block of size $2$). For $\mathcal{B} = \{2, 3\}$: $K = 1, L = 1, r = 2 \implies 3$ (since $\mathrm{sw}_{3,2}^2$ is a $U$-conjugate of $d_3$, and equals $d_3$ for compatible representatives). For $\mathcal{B} = \{1, 2, 3\}$: $K = 1, L = 0, r = 3 \implies 3$ (both $z_2$ and $d_3$ are recovered up to $U$-conjugacy from $\mathrm{sw}_{2,1}^2$ and $\mathrm{sw}_{3,2}^2$).
+\item Problem~(P3a) for $(u, t) = (2, 2)$ (partition $(2, 2, 1, 1)$): $U \cong S_2 \times S_2$ has $|U| = 4 \ge 3$ and $d = 2$, so $\rank(U) = 2$, $\rank(\Sigma : U) = 1$, $\rank(T : \Sigma) = \binom{2}{2} + 0 + 1 + 1 = 3$, giving $\rank(T) = 6$.
+\item Cardinality product-sum identity: $|T(X, \mathcal{P}, S)| = \prod_{i=1}^m \sum_{j=1}^m |P_j|^{|P_i|-1}$; for uniform $(k^m)$, $|T| = (m k^{k-1})^m$, $|\Sigma| = m!\, k^{m(k-1)}$, and $|U| = m!\, ((k-1)!)^m$.
+\end{itemize}
+
+\subsection{Explicit generator formulas verified by script}
+
+For $S_a \wr S_m$ ($a \ge 2, m \ge 2$), with $0$-indexed slots $\{0, \dots, m-1\}$ and base points $\{0, \dots, a-1\}$, let $\tau_a = (0, 1)$, $\rho_a = (0, 1, \dots, a-1)$ for odd $a$, and $\rho_a = (1, 2, \dots, a-1)$ for even $a$ (with $\rho_2 = \id$). The exact pairs $(x, y)$ in Lemma~\ref{lem:wr2} are:
+\begin{itemize}
+\item $m = 2$: $x = ((\tau_a, \id), \id)$, $y = ((\rho_a, \id), (0, 1))$.
+\item $m \ge 4$ even: $x = ((\tau_a, \id, \dots, \id), (1, \dots, m-1))$, $y = ((\id, \id, \rho_a, \id, \dots, \id), (0, 1))$.
+\item $m \ge 3$ odd: $x = ((\rho_a, \id, \dots, \id), (1, \dots, m-1))$, $y = ((\tau_a, \id, \dots, \id), (0, 1))$.
+\end{itemize}
+
+\subsection{Separation of verification layers}
+
+\begin{itemize}
+\item \textbf{Purely analytical:} Complete proofs of Lemma~\ref{lem:cent}, Lemma~\ref{lem:decomp}, Lemma~\ref{lem:wr2}, Theorem~\ref{thm:layer1}, Lemma~\ref{lem:def1}, Lemma~\ref{lem:cuts}, Theorem~\ref{thm:layer2}, Theorem~\ref{thm:layer3}, Theorem~\ref{thm:main}, and Corollaries~\ref{cor:p1} through \ref{cor:p3}.
+\item \textbf{Script-verified finite checks (\path{scripts/verify_zero_float.py}, AST check $(0,0,0)$: $0$ float literals, $0$ \texttt{float()} calls, $0$ floating-point/math imports; integer floor division \texttt{//} only):} $C(e) = T(X,\mathcal{P},S)$ on all $18$ integer partitions of $n \le 5$; all counting identities and corollaries on all $2{,}713$ integer partitions of $n \le 20$; $7$ checks of $A_a$ generation ($3 \le a \le 9$); $56$ checks of wreath-product identities ($2 \le a \le 8$, $2 \le m \le 9$) and $9$ full wreath closures; both branches of the elementary merge identity; $32$ full closures (upper-bound checks) of $U, \Sigma, T$ ($22$ profiles with $n \le 6$, $6$ with $n = 7$, and $4$ with $n = 8$, all listed in \path{data/verification_summary.json}); and brute-force minimality on $10$ small profiles: $(1), (2), (1,1), (2,1), (2,2), (3), (3,1), (2,1,1), (3,2), (2,2,1)$.
+\item \textbf{High-precision numerical cross-checks (\path{scripts/hp_check.py}):} $50$-digit \texttt{mpmath} numerical comparisons for $9$ uniform closed forms, $32$ product-sum cardinalities, and $20$ ratios $|U|/|\Sigma|$ and $|\Sigma|/|T|$ (all absolute differences $< 10^{-45}$; these are numerical cross-checks, not symbolic proofs).
+\item \textbf{Lean 4.36.0 kernel-checked (\path{lean/CentralizerRank/Basic.lean}):} $59$ audited public theorems listed verbatim in Table~\ref{tab:lean}, axioms $\subseteq \{\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}\}$.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{AK1}
+J.~Andr\'e, J.~Ara\'ujo, and J.~Konieczny,
+\emph{Regular centralizers of idempotent transformations},
+Semigroup Forum \textbf{82} (2011), 307--318.
+
+\bibitem{ABMS2015}
+J.~Ara\'ujo, W.~Bentz, J.~D.~Mitchell, and C.~Schneider,
+\emph{The rank of the semigroup of transformations stabilising a partition of a finite set},
+Math.\ Proc.\ Cambridge Philos.\ Soc.\ \textbf{159} (2015), no.~2, 339--353 (arXiv:1404.1598).
+
+\bibitem{AK0}
+J.~Ara\'ujo and J.~Konieczny,
+\emph{Semigroups of transformations preserving an equivalence relation and a cross-section},
+Comm.\ Algebra \textbf{32} (2004), 1917--1935.
+
+\bibitem{AS2009}
+J.~Ara\'ujo and C.~Schneider,
+\emph{The rank of the endomorphism monoid of a uniform partition},
+Semigroup Forum \textbf{78} (2009), 498--510.
+
+\bibitem{Huisheng2005}
+P.~Huisheng,
+\emph{On the rank of the semigroup $T_E(X)$},
+Semigroup Forum \textbf{70} (2005), 107--117.
+
+\end{thebibliography}
+
+\end{document}
